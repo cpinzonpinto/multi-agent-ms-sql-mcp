@@ -1,0 +1,17 @@
+# Azure Identity for authentication (DefaultAzureCredential)
+azure-identity
+
+# Azure OpenAI client
+openai
+
+# Database connectivity
+pyodbc
+
+# Environment variables
+python-dotenv
+
+# Pydantic for data validation
+pydantic>=2.0
+
+# Async support
+aiohttp

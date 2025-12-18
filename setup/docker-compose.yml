@@ -1,0 +1,67 @@
+# Azure MCP Server - Docker Compose Setup
+#
+# This configuration runs the Azure MCP Server locally for development.
+#
+# Usage:
+#   docker-compose up -d          # Start server
+#   docker-compose logs -f        # View logs
+#   docker-compose down           # Stop server
+
+version: "3.8"
+
+services:
+  azure-mcp-server:
+    image: mcr.microsoft.com/azure-sdk/azure-mcp:latest
+    container_name: azure-mcp-server
+    ports:
+      - "5000:5000"
+    environment:
+      # Azure authentication (choose one method)
+      # Method 1: Service Principal
+      # - AZURE_TENANT_ID=${AZURE_TENANT_ID}
+      # - AZURE_CLIENT_ID=${AZURE_CLIENT_ID}
+      # - AZURE_CLIENT_SECRET=${AZURE_CLIENT_SECRET}
+
+      # Method 2: Use mounted Azure CLI credentials (see volumes below)
+
+      # Optional: Specify default subscription
+      - AZURE_SUBSCRIPTION_ID=${AZURE_SUBSCRIPTION_ID:-}
+
+      # Telemetry (set to false to disable)
+      - AZURE_MCP_COLLECT_TELEMETRY=${AZURE_MCP_COLLECT_TELEMETRY:-true}
+
+      # Logging
+      - AZURE_MCP_LOG_LEVEL=${AZURE_MCP_LOG_LEVEL:-Information}
+
+    volumes:
+      # Mount Azure CLI credentials for authentication
+      # This allows the container to use your local Azure CLI login
+      - ${HOME}/.azure:/root/.azure:ro
+
+    command: ["server", "start", "--transport", "sse", "--port", "5000"]
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    restart: unless-stopped
+
+  # Optional: MCP Inspector for testing
+  mcp-inspector:
+    image: node:20-alpine
+    container_name: mcp-inspector
+    ports:
+      - "6274:6274"
+    command: ["npx", "@modelcontextprotocol/inspector"]
+    profiles:
+      - debug
+    depends_on:
+      - azure-mcp-server
+
+# Networks for isolation (optional)
+networks:
+  default:
+    name: azure-mcp-network
